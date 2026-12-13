@@ -12,7 +12,6 @@ class SaatciUygulamasi(tk.Tk):
         self.title("Saatçi Yönetim Sistemi")
         self.geometry("1200x700")
 
-        # Tablo satırlarının yüksekliğini yazı boyutuna göre ayarla
         yazi = font.nametofont("TkDefaultFont")
         stil = ttk.Style(self)
         stil.configure("Treeview", rowheight=yazi.metrics("linespace") + 8)
@@ -39,7 +38,6 @@ class SaatciUygulamasi(tk.Tk):
 
 
 def sutunlari_ayarla(tablo):
-    """Her sütunun genişliğini, içindeki en uzun yazıya göre ayarlar."""
     yazi = font.nametofont("TkDefaultFont")
     baslik_yazisi = font.nametofont("TkHeadingFont")
     for sutun in tablo["columns"]:
@@ -50,7 +48,6 @@ def sutunlari_ayarla(tablo):
         tablo.column(sutun, width=genislik + 20, minwidth=genislik + 20)
 
 def fiyat_oku(metin):
-    """Boş kutu -> None (filtre yok). Sayı -> float. Geçersizse ValueError."""
     metin = metin.strip().replace(",", ".")
     if metin == "":
         return None
@@ -65,7 +62,6 @@ class SaatSekmesi(ttk.Frame):
         super().__init__(ebeveyn, padding=10)
         self.db = db
 
-        # Filtreler
         filtre = ttk.Frame(self)
         filtre.pack(fill="x")
         ttk.Label(filtre, text="Marka:").pack(side="left")
@@ -86,7 +82,6 @@ class SaatSekmesi(ttk.Frame):
         self.bilgi = ttk.Label(self, text="", foreground="gray")
         self.bilgi.pack(anchor="w", pady=(8, 0))
 
-        # Sonuç tablosu
         sutunlar = ("No", "Marka", "Model", "Tür", "Fiyat", "Stok")
         tablo_cercevesi = ttk.Frame(self)
         tablo_cercevesi.pack(fill="both", expand=True, pady=5)
@@ -116,7 +111,6 @@ class SaatSekmesi(ttk.Frame):
 
         marka_metni = self.marka.get().strip()
         if marka_metni == "":
-            # Marka filtresi yok
             satirlar = self.db.stoktaki_saatler(None, en_dusuk, en_yuksek)
             bilgi = f"Stokta {len(satirlar)} saat bulundu."
         else:
@@ -124,7 +118,7 @@ class SaatSekmesi(ttk.Frame):
             satirlar = []
             for marka in markalar:
                 satirlar += self.db.stoktaki_saatler(marka, en_dusuk, en_yuksek)
-            satirlar.sort(key=lambda satir: (satir[1], satir[4]))   # marka, sonra fiyat
+            satirlar.sort(key=lambda satir: (satir[1], satir[4]))
 
             if not markalar:
                 bilgi = f"'{marka_metni}' adında bir marka bulunamadı."
@@ -148,7 +142,6 @@ class SaatSekmesi(ttk.Frame):
 
 
 def telefon_duzenle(metin):
-    """Telefonu 0XXXXXXXXXX (11 hane) biçimine getirir. Geçersizse None döner."""
     rakamlar = re.sub(r"[\s\-()+]", "", metin)
     if not rakamlar.isdigit():
         return None
@@ -162,7 +155,6 @@ def telefon_duzenle(metin):
 
 
 def eposta_gecerli_mi(metin):
-    """E-posta boşsa ya da isim@alan.uzanti biçimindeyse True döner."""
     if metin == "":
         return True
     return re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", metin) is not None
@@ -172,9 +164,8 @@ class MusteriSekmesi(ttk.Frame):
     def __init__(self, ebeveyn, db):
         super().__init__(ebeveyn, padding=10)
         self.db = db
-        self.secili_no = None      # Tablodan seçilen müşterinin numarası
+        self.secili_no = None
 
-        # Arama satırı
         arama = ttk.Frame(self)
         arama.pack(fill="x")
         ttk.Label(arama, text="İsim / soyisim:").pack(side="left")
@@ -186,7 +177,6 @@ class MusteriSekmesi(ttk.Frame):
         self.arama_bilgisi = ttk.Label(arama, text="", foreground="gray")
         self.arama_bilgisi.pack(side="left", padx=10)
 
-        # Sonuç tablosu
         sutunlar = ("No", "İsim", "Soyisim", "Telefon", "E-posta", "İkametgah", "Kayıt tarihi")
         tablo_cercevesi = ttk.Frame(self)
         tablo_cercevesi.pack(fill="both", expand=True, pady=10)
@@ -201,7 +191,6 @@ class MusteriSekmesi(ttk.Frame):
         self.tablo.pack(side="left", fill="both", expand=True)
         self.tablo.bind("<<TreeviewSelect>>", self.musteri_secildi)
 
-        # Müşteri bilgileri formu
         form = ttk.LabelFrame(self, text="Müşteri bilgileri", padding=10)
         form.pack(fill="x")
 
@@ -234,13 +223,12 @@ class MusteriSekmesi(ttk.Frame):
         ttk.Button(butonlar, text="Formu Temizle", width=15, command=self.temizle).grid(row=1, column=1, padx=3, pady=3)
 
         self.ara()
-    
+
     def ara(self):
         metin = self.aranan.get().strip()
         satirlar = self.db.musteri_ara(metin)
         self.arama_bilgisi.config(text="")
 
-        # Sonuç yoksa yazım hatası olabilir: benzer isimleri dene
         if not satirlar and metin:
             satirlar = self.db.musteri_benzer_ara(metin)
             if satirlar:
@@ -252,13 +240,12 @@ class MusteriSekmesi(ttk.Frame):
         for satir in satirlar:
             self.tablo.insert("", "end", values=satir)
         sutunlari_ayarla(self.tablo)
-    
+
     def tumunu_goster(self):
         self.aranan.delete(0, "end")
         self.ara()
 
     def musteri_secildi(self, olay):
-        """Tablodan bir müşteri seçilince bilgilerini forma doldurur."""
         secim = self.tablo.selection()
         if not secim:
             return
@@ -273,7 +260,6 @@ class MusteriSekmesi(ttk.Frame):
         self.il.set(il)
 
     def formu_oku(self):
-        """Formu okur ve kontrol eder. Sorun varsa uyarı gösterip None döndürür."""
         isim = turkce_baslik(self.isim.get())
         soyisim = turkce_baslik(self.soyisim.get())
         telefon = self.telefon.get().strip()
@@ -359,19 +345,14 @@ class MusteriSekmesi(ttk.Frame):
         self.tablo.selection_remove(self.tablo.selection())
 
 def secim_listesi(satirlar):
-    """[(3, 'Mehmet Kaya'), ...] -> ['3 - Mehmet Kaya', ...]"""
     return [f"{no} - {ad}" for no, ad in satirlar]
 
 
 def secimden_numara(metin):
-    """'3 - Mehmet Kaya' -> 3"""
     return int(metin.split(" - ")[0])
 
 
 def aramali_kutu_yap(kutu, tum_degerler):
-    """Combobox'a yazılan metne göre listeyi süzer.
-    Her kelime, Türkçe karakter ve büyük/küçük harf farkı gözetmeden aranır:
-    'ahmet yil', 'AHMET', 'yilmaz' -> '1 - Ahmet Yılmaz'"""
     kutu.tum_degerler = tum_degerler
     kutu["values"] = tum_degerler
 
@@ -390,7 +371,6 @@ class SatisSekmesi(ttk.Frame):
         super().__init__(ebeveyn, padding=10)
         self.db = db
 
-        # Yeni satış formu (en alt)
         form = ttk.LabelFrame(self, text="Yeni satış", padding=10)
         form.pack(side="bottom", fill="x", pady=(10, 0))
 
@@ -422,7 +402,6 @@ class SatisSekmesi(ttk.Frame):
         ttk.Label(butonlar, text="(Müşteri ve saat kutusuna yazarak arayabilirsiniz)",
                   foreground="gray").pack(side="left", padx=10)
 
-        # Seçili satışın detayları (formun üstü)
         detay = ttk.LabelFrame(self, text="Seçili satışın detayları", padding=10)
         detay.pack(side="bottom", fill="x")
         detay_sutunlari = ("Saat", "Adet", "Birim fiyat", "Tutar", "Garanti bitişi", "Garanti durumu")
@@ -431,7 +410,6 @@ class SatisSekmesi(ttk.Frame):
             self.detay_tablo.heading(sutun, text=sutun)
         self.detay_tablo.pack(fill="x")
 
-        # Satışlar tablosu (en üst, kalan alanı kullanır)
         ust = ttk.Frame(self)
         ust.pack(fill="x")
         ttk.Label(ust, text="Satışlar (bir satışa tıklayınca detayları aşağıda görünür)").pack(side="left")
@@ -452,7 +430,6 @@ class SatisSekmesi(ttk.Frame):
         self.secenekleri_yukle()
 
     def secenekleri_yukle(self):
-        """Açılır listeleri veritabanından doldurur (stoklar değişince de çağrılır)."""
         aramali_kutu_yap(self.musteri, secim_listesi(self.db.musteri_listesi()))
         aramali_kutu_yap(self.saat, secim_listesi(self.db.saat_listesi()))
         self.personel["values"] = secim_listesi(self.db.satis_elemanlari())
@@ -476,7 +453,6 @@ class SatisSekmesi(ttk.Frame):
         sutunlari_ayarla(self.detay_tablo)
 
     def satis_ekle(self):
-        # Müşteri ve saat, listedeki seçeneklerden biri olmalı
         if self.musteri.get() not in self.musteri.tum_degerler:
             messagebox.showwarning("Uyarı", "Listeden bir müşteri seçin.")
             return
@@ -508,9 +484,8 @@ class SatisSekmesi(ttk.Frame):
                                      "Stok düşüldü ve 2 yıllık garanti oluşturuldu.")
         self.formu_temizle()
         self.listele()
-        self.secenekleri_yukle()     # stok değiştiği için saat listesini yenile
+        self.secenekleri_yukle()
 
-        # Yeni satışı seçip detaylarını göster
         for satir in self.tablo.get_children():
             if self.tablo.item(satir, "values")[0] == str(satis_no):
                 self.tablo.selection_set(satir)
@@ -532,7 +507,7 @@ class SatisSekmesi(ttk.Frame):
 
         messagebox.showinfo("Bilgi", f"{satis_no} numaralı satış silindi.")
         self.listele()
-    
+
     def formu_temizle(self):
         self.musteri.set("")
         self.musteri["values"] = self.musteri.tum_degerler
@@ -548,7 +523,6 @@ class TamirSekmesi(ttk.Frame):
         super().__init__(ebeveyn, padding=10)
         self.db = db
 
-        # Durum güncelleme (en alt)
         form = ttk.LabelFrame(self, text="Seçili tamirin durumunu güncelle", padding=10)
         form.pack(side="bottom", fill="x", pady=(10, 0))
         ttk.Label(form, text="Yeni durum:").pack(side="left")
@@ -559,7 +533,6 @@ class TamirSekmesi(ttk.Frame):
         ttk.Label(form, text="('teslim edildi' seçilince teslim tarihi otomatik olarak bugün olur)",
                   foreground="gray").pack(side="left", padx=10)
 
-        # Tamir kayıtları tablosu
         ttk.Label(self, text="Tamir kayıtları (toplam ücret = işçilik + kullanılan parçalar)").pack(anchor="w")
         tablo_cercevesi = ttk.Frame(self)
         tablo_cercevesi.pack(fill="both", expand=True, pady=(5, 0))
@@ -585,7 +558,6 @@ class TamirSekmesi(ttk.Frame):
         sutunlari_ayarla(self.tablo)
 
     def tamir_secildi(self, olay):
-        """Seçilen tamirin şu anki durumunu kutuya yazar."""
         secim = self.tablo.selection()
         if secim:
             self.durum.set(self.tablo.item(secim[0], "values")[5])
@@ -608,7 +580,7 @@ class TamirSekmesi(ttk.Frame):
             if self.tablo.item(satir, "values")[0] == str(tamir_no):
                 self.tablo.selection_set(satir)
 
- 
+
 def main():
     gecici = tk.Tk()
     gecici.withdraw()
@@ -616,12 +588,12 @@ def main():
     while True:
         sifre = simpledialog.askstring("Veritabanı bağlantısı", "PostgreSQL şifresi:",
                                        show="*", parent=gecici)
-        if sifre is None:          # Kullanıcı "Cancel"a bastı
+        if sifre is None:
             gecici.destroy()
             return
         try:
             db = Veritabani(sifre)
-            break                  # Bağlantı kuruldu, döngüden çık
+            break
         except Exception:
             messagebox.showerror("Bağlantı hatası",
                                  "Şifre yanlış ya da veritabanına ulaşılamadı.\nTekrar deneyin.",
