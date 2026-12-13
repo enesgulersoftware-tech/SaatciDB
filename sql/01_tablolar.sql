@@ -1,12 +1,10 @@
 DROP TABLE IF EXISTS "TamirParca", "TamirKaydi", "YedekParca",
     "SatisDetayi", "Satis", "Garanti",
     "FiyatGecmisi", "KolSaati", "DuvarSaati", "AkilliSaat", "Saat",
-    "Tedarikci", "Marka", "Personel", "Musteri", "Kisi", "Ilce", "Il" CASCADE; -- Bir tabloyu silerken başka tablolar FK ile ona bağlıysa PostgreSQL silmeye izin vermez ve hata verir. DROP TABLE ... CASCADE yazarsak tablo silinir ve ona bağlı FK kısıtları da otomatik olarak kaldırılır. Diğer tabloların kendisi ve verileri silinmez.
-
+    "Tedarikci", "Marka", "Personel", "Musteri", "Kisi", "Ilce", "Il" CASCADE;
 
 
 -- ---------- ADRES ----------
-
 CREATE TABLE "Il" (
     "plakaKodu"  SMALLINT,
     "adi"        VARCHAR(30) NOT NULL,
@@ -23,8 +21,7 @@ CREATE TABLE "Ilce" (
 );
 
 
--- ---------- KISILER ---------- 
-
+-- ---------- KISILER ----------
 CREATE TABLE "Kisi" (
     "kisiNumarasi"     SERIAL,
     "isim"             VARCHAR(50) NOT NULL,
@@ -42,7 +39,7 @@ CREATE TABLE "Musteri" (
     "kayitTarihi"   DATE NOT NULL DEFAULT CURRENT_DATE,
     CONSTRAINT "MusteriPK" PRIMARY KEY ("kisiNumarasi"),
     CONSTRAINT "MusteriKisiFK" FOREIGN KEY ("kisiNumarasi")
-        REFERENCES "Kisi" ("kisiNumarasi") ON DELETE CASCADE 
+        REFERENCES "Kisi" ("kisiNumarasi") ON DELETE CASCADE
 );
 
 CREATE TABLE "Personel" (
@@ -59,7 +56,6 @@ CREATE TABLE "Personel" (
 
 
 -- ---------- SAATLER ----------
-
 CREATE TABLE "Marka" (
     "markaNumarasi"  SERIAL,
     "markaAdi"       VARCHAR(50) NOT NULL,
@@ -130,7 +126,6 @@ CREATE TABLE "FiyatGecmisi" (
 
 
 -- ---------- SATIS VE GARANTI ----------
-
 CREATE TABLE "Garanti" (
     "garantiNumarasi"  SERIAL,
     "baslangicTarihi"  DATE NOT NULL,
@@ -170,7 +165,6 @@ CREATE TABLE "SatisDetayi" (
 
 
 -- ---------- TAMIR ----------
-
 CREATE TABLE "YedekParca" (
     "parcaNumarasi"  SERIAL,
     "adi"            VARCHAR(50) NOT NULL,
@@ -199,7 +193,6 @@ CREATE TABLE "TamirKaydi" (
     CONSTRAINT "durumuCHK" CHECK ("durumu" IN ('bekliyor', 'tamirde', 'teslim edildi'))
 );
 
--- Ara tablo (TamirKaydi - YedekParca coka-cok). Bilesik PK.
 CREATE TABLE "TamirParca" (
     "parcaNumarasi"   INTEGER,
     "tamirNumarasi"   INTEGER,
