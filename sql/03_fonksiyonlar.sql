@@ -1,25 +1,14 @@
--- Çalıştırma sırası: 01_tablolar.sql -> 02_veriler.sql -> 03_fonksiyonlar.sql -> 04_tetikleyiciler.sql
--- Bu dosya tekrar tekrar çalıştırılabilir: her fonksiyon önce silinip yeniden oluşturulur.
-
-
-
--- ---------------------------------------------------------------------
--- 1) tamirToplamUcreti
--- İş kuralı: Bir tamirin toplam ücreti, işçilik ücreti ile kullanılan
--- parçaların toplamıdır.
--- Parça kullanılmamış tamirlerde parça toplamı 0 kabul edilir.
--- Örnek: SELECT "tamirToplamUcreti"(2);
--- ---------------------------------------------------------------------
+-- ---------- 1) tamirToplamUcreti ----------
 DROP FUNCTION IF EXISTS "tamirToplamUcreti"(INTEGER);
 
 CREATE FUNCTION "tamirToplamUcreti"(tamirNo INTEGER)
-RETURNS NUMERIC -- Para hesabı olduğu için daha hassas bir veri türü olan NUMERIC veri türünü seçtik
+RETURNS NUMERIC
 AS $$
 DECLARE
     iscilik     NUMERIC;
     parcaToplam NUMERIC;
 BEGIN
-    SELECT "iscilikUcreti" INTO iscilik --iscilik değişkenine değer atadık burada
+    SELECT "iscilikUcreti" INTO iscilik
     FROM "TamirKaydi"
     WHERE "tamirNumarasi" = tamirNo;
 
@@ -27,7 +16,7 @@ BEGIN
         RAISE EXCEPTION '% numaralı tamir kaydı bulunamadı.', tamirNo;
     END IF;
 
-    SELECT COALESCE(SUM(tp."kullanilanAdet" * yp."fiyati"), 0) INTO parcaToplam --Burada SUM fonksiyonu ile çarpımlar toplanır. Eğer ki null ise 0 değeri geri döndürür
+    SELECT COALESCE(SUM(tp."kullanilanAdet" * yp."fiyati"), 0) INTO parcaToplam
     FROM "TamirParca" tp
     JOIN "YedekParca" yp ON tp."parcaNumarasi" = yp."parcaNumarasi"
     WHERE tp."tamirNumarasi" = tamirNo;
@@ -37,15 +26,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 
--- ---------------------------------------------------------------------
--- 2) satisToplamTutari
--- İş kuralı: Bir satışın toplam tutarı, satış detaylarındaki tutarların
--- (satılan adet x birim fiyat) toplamıdır.
--- Uygulama, satışa detay ekledikten sonra Satis.toplamTutar sütununu
--- bu fonksiyonla günceller:
---   UPDATE "Satis" SET "toplamTutar" = "satisToplamTutari"(6) WHERE "satisNumarasi" = 6;
--- Örnek: SELECT "satisToplamTutari"(2);
--- ---------------------------------------------------------------------
+-- ---------- 2) satisToplamTutari ----------
 DROP FUNCTION IF EXISTS "satisToplamTutari"(INTEGER);
 
 CREATE FUNCTION "satisToplamTutari"(satisNo INTEGER)
@@ -54,7 +35,7 @@ AS $$
 DECLARE
     toplam NUMERIC;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM "Satis" WHERE "satisNumarasi" = satisNo) THEN -- SELECT 1 sadece varlığını kontrol ediyorum demenin yaygın yoludur. İstersek SELECT * de yapabilirdik
+    IF NOT EXISTS (SELECT 1 FROM "Satis" WHERE "satisNumarasi" = satisNo) THEN
         RAISE EXCEPTION '% numaralı satış bulunamadı.', satisNo;
     END IF;
 
@@ -67,13 +48,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 
--- ---------------------------------------------------------------------
--- 3) garantiDevamEdiyorMu
--- İş kuralı: Bir saatin garantisinin devam edip etmediği sorgulanabilir.
--- Bugünün tarihi garantinin başlangıç ve bitiş tarihleri arasındaysa
--- TRUE, değilse FALSE döndürür.
--- Örnek: SELECT "garantiDevamEdiyorMu"(1);   -- süresi dolmuş: false
--- ---------------------------------------------------------------------
+-- ---------- 3) garantiDevamEdiyorMu ----------
 DROP FUNCTION IF EXISTS "garantiDevamEdiyorMu"(INTEGER);
 
 CREATE FUNCTION "garantiDevamEdiyorMu"(garantiNo INTEGER)
@@ -96,18 +71,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 
--- ---------------------------------------------------------------------
--- 4) stoktakiSaatleriListele
--- İş kuralı: Belirli bir markaya ya da fiyat aralığına göre stoktaki
--- saatler listelenebilir.
--- Sadece stoğu 0'dan büyük olan saatler gelir.
--- Bir parametre NULL verilirse o filtre uygulanmaz.
--- Marka adında büyük/küçük harf fark etmez ('casio' = 'Casio').
--- Örnekler:
---   SELECT * FROM "stoktakiSaatleriListele"('Casio', NULL, NULL);
---   SELECT * FROM "stoktakiSaatleriListele"(NULL, 5000, 15000);
---   SELECT * FROM "stoktakiSaatleriListele"(NULL, NULL, NULL);   -- hepsi
--- ---------------------------------------------------------------------
+-- ---------- 4) stoktakiSaatleriListele ----------
 DROP FUNCTION IF EXISTS "stoktakiSaatleriListele"(VARCHAR, NUMERIC, NUMERIC);
 
 CREATE FUNCTION "stoktakiSaatleriListele"(markaAdiFiltre VARCHAR,
