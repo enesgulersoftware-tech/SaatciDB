@@ -18,7 +18,6 @@ class Veritabani:
         self.baglanti.close()
 
 
-    # İsim ve soyisim birleştirilip sadeleştirilir: küçük harf, Türkçe karakter yok, boşluk yok.
     SADE_AD = """REPLACE(LOWER(TRANSLATE(k."isim" || k."soyIsim",
                  'ÇĞİIÖŞÜçğıöşü', 'cgiiosucgiosu')), ' ', '')"""
 
@@ -33,8 +32,6 @@ class Veritabani:
     """
 
     def musteri_ara(self, metin):
-        """Yazılan her kelime, müşterinin sadeleştirilmiş adında geçmelidir.
-        'yusuf dogan', 'YUSUFEFEDOGAN', 'doğan yusuf' -> Yusuf Efe Doğan"""
         kelimeler = sadelestir(metin).split()
         sql = self.MUSTERI_SORGUSU + " WHERE TRUE"
         parametreler = []
@@ -50,17 +47,13 @@ class Veritabani:
         return satirlar
 
     def musteri_benzer_ara(self, metin, esik=0.7):
-        """Tam eşleşme yoksa yazım hatalarına karşı benzer isimleri bulur.
-        'ahmt yılmz' -> Ahmet Yılmaz"""
         aranan = sadelestir(metin).split()
         if not aranan:
             return []
         sonuclar = []
         for satir in self.musteri_ara(""):
             ad_kelimeleri = sadelestir(satir[1] + " " + satir[2]).split()
-            # Bitişik yazım için: tüm ad ile tüm aranan metin
             puan = SequenceMatcher(None, "".join(aranan), "".join(ad_kelimeleri)).ratio()
-            # Kelime kelime: her aranan kelime için addaki en benzer kelime
             kelime_puani = sum(max(SequenceMatcher(None, a, k).ratio() for k in ad_kelimeleri)
                                for a in aranan) / len(aranan)
             puan = max(puan, kelime_puani)
@@ -70,7 +63,6 @@ class Veritabani:
         return [satir for puan, satir in sonuclar]
 
     def _ilce_numarasi(self, imlec, plaka, il_adi, ilce_adi):
-        """İl yoksa ekler. İlçe o ilde varsa numarasını, yoksa ekleyip yeni numarasını döndürür."""
         imlec.execute("""
             INSERT INTO "Il" ("plakaKodu", "adi") VALUES (%s, %s)
             ON CONFLICT ("plakaKodu") DO NOTHING
@@ -94,7 +86,6 @@ class Veritabani:
         try:
             ilce_no = self._ilce_numarasi(imlec, plaka, il_adi, ilce_adi)
 
-            # Kalıtım: önce üst tip (Kisi), sonra aynı numarayla alt tip (Musteri)
             imlec.execute("""
                 INSERT INTO "Kisi" ("isim", "soyIsim", "telefonNumarasi", "ikametgah")
                 VALUES (%s, %s, %s, %s)
@@ -118,7 +109,6 @@ class Veritabani:
         try:
             ilce_no = self._ilce_numarasi(imlec, plaka, il_adi, ilce_adi)
 
-            # Ortak bilgiler üst tipte (Kisi), e-posta alt tipte (Musteri)
             imlec.execute("""
                 UPDATE "Kisi"
                 SET "isim" = %s, "soyIsim" = %s, "telefonNumarasi" = %s, "ikametgah" = %s
@@ -136,9 +126,6 @@ class Veritabani:
             imlec.close()
 
     def musteri_sil(self, kisi_no):
-        """Kişi aynı zamanda personelse sadece müşteri kaydı silinir (örtüşme).
-        Değilse Kisi kaydı silinir, Musteri kaydı ON DELETE CASCADE ile gider.
-        Satışı veya tamiri olan müşteri silinemez (FK hatası)."""
         imlec = self.baglanti.cursor()
         try:
             imlec.execute('SELECT 1 FROM "Personel" WHERE "kisiNumarasi" = %s', (kisi_no,))
@@ -167,24 +154,18 @@ class Veritabani:
         return satirlar
 
     def markalari_esle(self, metin):
-        """Yazılan marka adını veritabanındaki markalarla eşleştirir.
-        Döndürdüğü: (eşleşen marka adları, benzerlikle mi bulundu)
-        'CASİO', 'casio', 'cas' -> Casio  |  'kasio', 'aple' -> benzerlikle Casio, Apple"""
         aranan = sadelestir(metin).replace(" ", "")
         markalar = self.markalar()
 
-        # 1) Yazılan metin marka adının içinde geçiyor mu?
         eslesenler = [m for m in markalar if aranan in sadelestir(m).replace(" ", "")]
         if eslesenler:
             return eslesenler, False
 
-        # 2) Geçmiyorsa yazım hatası olabilir: benzerlik puanına bak
         benzerler = [m for m in markalar
                         if SequenceMatcher(None, aranan, sadelestir(m).replace(" ", "")).ratio() >= 0.7]
         return benzerler, True
-    
+
     def stoktaki_saatler(self, marka, en_dusuk, en_yuksek):
-        """Fonksiyon 4: stoktakiSaatleriListele. Boş bırakılan filtre için None gönderilir."""
         imlec = self.baglanti.cursor()
         imlec.execute('SELECT * FROM "stoktakiSaatleriListele"(%s, %s, %s)',
                       (marka, en_dusuk, en_yuksek))
@@ -209,7 +190,6 @@ class Veritabani:
         return satirlar
 
     def satis_detaylari(self, satis_no):
-        """Fonksiyon 3: garantiDevamEdiyorMu her satış detayı için çağrılır."""
         imlec = self.baglanti.cursor()
         imlec.execute("""
             SELECT m."markaAdi" || ' ' || sa."model", d."satilanAdet", d."birimFiyat",
@@ -267,12 +247,6 @@ class Veritabani:
         return satirlar
 
     def satis_ekle(self, musteri_no, personel_no, odeme_turu, saat_no, adet):
-        """Tek bir işlem (transaction) içinde:
-        1) Garanti oluşturulur (bugünden itibaren 2 yıl)
-        2) Satış oluşturulur
-        3) Satış detayı eklenir -> stokKontrolTR ve satisStokAzaltTR tetikleyicileri çalışır
-        4) Toplam tutar Fonksiyon 2 (satisToplamTutari) ile hesaplanır
-        Bir adımda hata olursa (örneğin yetersiz stok) hiçbiri kaydedilmez."""
         imlec = self.baglanti.cursor()
         try:
             imlec.execute("""
@@ -289,7 +263,6 @@ class Veritabani:
             """, (odeme_turu, musteri_no, personel_no))
             satis_no = imlec.fetchone()[0]
 
-            # Birim fiyat, saatin o anki fiyatından alınır
             imlec.execute("""
                 INSERT INTO "SatisDetayi"
                     ("satisNumarasi", "saatNumarasi", "satilanAdet", "garantiNumarasi", "birimFiyat")
@@ -305,14 +278,11 @@ class Veritabani:
             return satis_no
         except psycopg2.Error as hata:
             self.baglanti.rollback()
-            # Tetikleyicinin mesajını (örneğin "Yetersiz stok: ...") kullanıcıya ilet
             raise ValueError(hata.diag.message_primary or str(hata))
         finally:
             imlec.close()
 
     def satis_sil(self, satis_no):
-        """Satış silinince detayları ON DELETE CASCADE ile kendiliğinden silinir.
-        Detaylara bağlı garanti kayıtları boşta kalmasın diye onlar da silinir."""
         imlec = self.baglanti.cursor()
         try:
             imlec.execute('SELECT "garantiNumarasi" FROM "SatisDetayi" WHERE "satisNumarasi" = %s',
@@ -332,7 +302,6 @@ class Veritabani:
             imlec.close()
 
     def tamirler(self):
-        """Fonksiyon 1: tamirToplamUcreti her tamir kaydı için çağrılır."""
         imlec = self.baglanti.cursor()
         imlec.execute("""
             SELECT t."tamirNumarasi", TO_CHAR(t."getirilmeTarihi", 'DD.MM.YYYY'),
@@ -350,7 +319,6 @@ class Veritabani:
         return satirlar
 
     def tamir_durumu_guncelle(self, tamir_no, yeni_durum):
-        """'teslim edildi' seçilirse teslimTarihiTR tetikleyicisi teslim tarihini bugün yapar."""
         imlec = self.baglanti.cursor()
         try:
             imlec.execute('UPDATE "TamirKaydi" SET "durumu" = %s WHERE "tamirNumarasi" = %s',
@@ -361,13 +329,3 @@ class Veritabani:
             raise
         finally:
             imlec.close()
-
-
-
-
-
-
-
-
-    
-    
