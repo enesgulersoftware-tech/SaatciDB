@@ -27,8 +27,6 @@ class SaatciUygulamasi(tk.Tk):
                 sekme = MusteriSekmesi(sekmeler, db)
             elif baslik == "Satışlar":
                 sekme = SatisSekmesi(sekmeler, db)
-            elif baslik == "Satışlar":
-                sekme = SatisSekmesi(sekmeler, db)
             else:
                 sekme = TamirSekmesi(sekmeler, db)
             sekmeler.add(sekme, text=baslik)
