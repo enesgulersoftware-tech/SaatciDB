@@ -1,9 +1,3 @@
-"""
-iller.py
-Türkiye'nin 81 ili (plaka kodu -> il adı) ve Türkçe yazım yardımcıları.
-Kullanıcının yazdığı il adından plaka kodunu bulmak için kullanılır.
-"""
-
 ILLER = {
     1: "Adana", 2: "Adıyaman", 3: "Afyonkarahisar", 4: "Ağrı", 5: "Amasya",
     6: "Ankara", 7: "Antalya", 8: "Artvin", 9: "Aydın", 10: "Balıkesir",
@@ -26,13 +20,10 @@ ILLER = {
 
 
 def turkce_kucuk(metin):
-    """Türkçe kurallarıyla küçük harfe çevirir (I -> ı, İ -> i)."""
     return metin.replace("I", "ı").replace("İ", "i").lower()
 
 
 def turkce_baslik(metin):
-    """Her kelimenin ilk harfini büyük, kalanını küçük yapar.
-    'tokat' -> 'Tokat', 'istanbul' -> 'İstanbul', 'ADAPAZARI' -> 'Adapazarı'"""
     kelimeler = []
     for kelime in metin.split():
         kelime = turkce_kucuk(kelime)
@@ -46,8 +37,6 @@ def turkce_baslik(metin):
 
 
 def sadelestir(metin):
-    """Karşılaştırma için Türkçe karakterleri sadeleştirir.
-    Böylece 'adapazari' ile 'Adapazarı' aynı kabul edilir."""
     metin = turkce_kucuk(metin.strip())
     for turkce, latin in (("ç", "c"), ("ğ", "g"), ("ı", "i"), ("ö", "o"), ("ş", "s"), ("ü", "u")):
         metin = metin.replace(turkce, latin)
@@ -55,7 +44,6 @@ def sadelestir(metin):
 
 
 def plaka_bul(il_adi):
-    """Yazılan il adından plaka kodunu bulur. Bulamazsa None döner."""
     aranan = sadelestir(il_adi)
     for plaka, ad in ILLER.items():
         if sadelestir(ad) == aranan:
